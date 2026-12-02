@@ -4,6 +4,9 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\TableController;
 use App\Http\Controllers\Api\V1\AreaKerjaController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\V1\KategoriProdukController;
+use App\Http\Controllers\Api\V1\ProdukController;
+use App\Http\Controllers\Api\V1\SatuanProdukController;
 
 // 1. Rute Publik (Tanpa Token)
 Route::post('/v1/login', [AuthController::class, 'login']);
@@ -17,6 +20,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('v1')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::apiResource('area-kerja', AreaKerjaController::class);
+
+        // Modul Produk
+        Route::apiResource('kategori-produk', KategoriProdukController::class);
+        Route::apiResource('satuan-produk', SatuanProdukController::class);
+        Route::apiResource('produk', ProdukController::class);
     });
 
     // Legacy TableController
