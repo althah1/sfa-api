@@ -17,6 +17,9 @@ use App\Http\Controllers\Api\V1\ProspekController;
 use App\Http\Controllers\Api\V1\QuotationController;
 use App\Http\Controllers\Api\V1\RuteKunjunganController;
 use App\Http\Controllers\Api\V1\TugasController;
+use App\Http\Controllers\Api\V1\InvoiceController;
+use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\Api\V1\PembayaranInvoiceController;
 
 // 1. Rute Publik (Tanpa Token)
 Route::post('/v1/login', [AuthController::class, 'login']);
@@ -51,6 +54,12 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Modul Transaksi
         Route::apiResource('quotations', QuotationController::class);
+
+        // Modul Transaksi Inti (Order & Billing/Invoice)
+        Route::apiResource('quotations', QuotationController::class);
+        Route::apiResource('orders', OrderController::class);
+        Route::apiResource('invoices', InvoiceController::class);
+        Route::apiResource('pembayaran-invoice', PembayaranInvoiceController::class);
     });
 
     // Legacy TableController
