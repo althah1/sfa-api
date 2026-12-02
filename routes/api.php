@@ -1,15 +1,28 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\TableController;
+use App\Http\Controllers\Api\V1\AreaKerjaController;
+use Illuminate\Support\Facades\Route;
 
-Route::post('/login', [AuthController::class, 'login']);
-Route::post('/logout', [AuthController::class, 'logout']);
+// 1. Rute Publik (Tanpa Token)
+Route::post('/v1/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login']); // Kompatibilitas frontend lama
 
-// Endpoint sinkronisasi data SFA
-Route::get('/bootstrap', [TableController::class, 'bootstrap']);
-Route::post('/import-seed', [TableController::class, 'importSeed']); // <-- Tambahkan ini
-Route::post('/tables/{table}', [TableController::class, 'store']);
-Route::put('/tables/{table}/{id}', [TableController::class, 'update']);
-Route::delete('/tables/{table}/{id}', [TableController::class, 'destroy']);
+// 2. Rute Terproteksi Bearer Token (Laravel Sanctum)
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+
+    // Standar Baru v1 (Acuan per Modul)
+    Route::prefix('v1')->group(function () {
+        Route::post('/logout', [AuthController::class, 'logout']);
+        Route::apiResource('area-kerja', AreaKerjaController::class);
+    });
+
+    // Legacy TableController
+    Route::get('/bootstrap', [TableController::class, 'bootstrap']);
+    Route::post('/import-seed', [TableController::class, 'importSeed']);
+    Route::post('/tables/{table}', [TableController::class, 'store']);
+    Route::put('/tables/{table}/{id}', [TableController::class, 'update']);
+    Route::delete('/tables/{table}/{id}', [TableController::class, 'destroy']);
+});
