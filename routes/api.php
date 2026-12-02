@@ -14,6 +14,9 @@ use App\Http\Controllers\Api\V1\GudangController;
 use App\Http\Controllers\Api\V1\JenisTugasController;
 use App\Http\Controllers\Api\V1\KategoriProspekController;
 use App\Http\Controllers\Api\V1\ProspekController;
+use App\Http\Controllers\Api\V1\QuotationController;
+use App\Http\Controllers\Api\V1\RuteKunjunganController;
+use App\Http\Controllers\Api\V1\TugasController;
 
 // 1. Rute Publik (Tanpa Token)
 Route::post('/v1/login', [AuthController::class, 'login']);
@@ -40,9 +43,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('gudang', GudangController::class);
         Route::apiResource('jenis-tugas', JenisTugasController::class);
 
-        // Modul Prospek
+        // Modul Prospek & Tugas
         Route::apiResource('kategori-prospek', KategoriProspekController::class);
         Route::apiResource('prospek', ProspekController::class);
+        Route::apiResource('rute-kunjungan', RuteKunjunganController::class);
+        Route::apiResource('tugas', TugasController::class);
+
+        // Modul Transaksi
+        Route::apiResource('quotations', QuotationController::class);
     });
 
     // Legacy TableController
