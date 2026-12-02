@@ -1,0 +1,28 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class SupplierResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'id'            => $this->id,
+            'kode_supplier' => $this->kode_supplier,
+            'nama'          => $this->nama,
+            'supervisor_id' => $this->supervisor_id,
+            'supervisor'    => new SupervisorResource($this->whenLoaded('supervisor')),
+            'email'         => $this->email,
+            'alamat'        => $this->alamat,
+            'kontak'        => $this->kontak,
+            'bank_id'       => $this->bank_id,
+            'bank'          => new BankResource($this->whenLoaded('bank')),
+            'status'        => $this->status ?? 'active',
+            'produk_items'  => $this->whenLoaded('produkItems'),
+            'created_at'    => $this->created_at,
+        ];
+    }
+}

@@ -20,6 +20,12 @@ use App\Http\Controllers\Api\V1\TugasController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\PembayaranInvoiceController;
+use App\Http\Controllers\Api\V1\AuditFormTemplateController;
+use App\Http\Controllers\Api\V1\AuditSurveyController;
+use App\Http\Controllers\Api\V1\BankController;
+use App\Http\Controllers\Api\V1\PerusahaanController;
+use App\Http\Controllers\Api\V1\RiwayatGpsSalesController;
+use App\Http\Controllers\Api\V1\SupplierController;
 
 // 1. Rute Publik (Tanpa Token)
 Route::post('/v1/login', [AuthController::class, 'login']);
@@ -60,6 +66,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('orders', OrderController::class);
         Route::apiResource('invoices', InvoiceController::class);
         Route::apiResource('pembayaran-invoice', PembayaranInvoiceController::class);
+
+        // Master Data Pelengkap
+        Route::apiResource('perusahaan', PerusahaanController::class);
+        Route::apiResource('bank', BankController::class);
+        Route::apiResource('supplier', SupplierController::class);
+
+        // Audit, Survey & GPS Monitoring
+        Route::apiResource('audit-templates', AuditFormTemplateController::class);
+        Route::apiResource('audit-surveys', AuditSurveyController::class);
+        Route::apiResource('gps-monitoring', RiwayatGpsSalesController::class);
     });
 
     // Legacy TableController
