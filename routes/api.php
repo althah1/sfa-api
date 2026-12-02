@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\V1\KategoriProdukController;
 use App\Http\Controllers\Api\V1\ProdukController;
 use App\Http\Controllers\Api\V1\SatuanProdukController;
+use App\Http\Controllers\Api\V1\OutletController;
+use App\Http\Controllers\Api\V1\SalesController;
+use App\Http\Controllers\Api\V1\SupervisorController;
 
 // 1. Rute Publik (Tanpa Token)
 Route::post('/v1/login', [AuthController::class, 'login']);
@@ -25,6 +28,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('kategori-produk', KategoriProdukController::class);
         Route::apiResource('satuan-produk', SatuanProdukController::class);
         Route::apiResource('produk', ProdukController::class);
+
+        // Master Data Inti (Supervisor, Sales, Outlet)
+        Route::apiResource('supervisors', SupervisorController::class);
+        Route::apiResource('sales', SalesController::class);
+        Route::apiResource('outlet', OutletController::class);
     });
 
     // Legacy TableController
