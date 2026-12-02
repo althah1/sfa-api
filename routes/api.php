@@ -10,6 +10,10 @@ use App\Http\Controllers\Api\V1\SatuanProdukController;
 use App\Http\Controllers\Api\V1\OutletController;
 use App\Http\Controllers\Api\V1\SalesController;
 use App\Http\Controllers\Api\V1\SupervisorController;
+use App\Http\Controllers\Api\V1\GudangController;
+use App\Http\Controllers\Api\V1\JenisTugasController;
+use App\Http\Controllers\Api\V1\KategoriProspekController;
+use App\Http\Controllers\Api\V1\ProspekController;
 
 // 1. Rute Publik (Tanpa Token)
 Route::post('/v1/login', [AuthController::class, 'login']);
@@ -29,10 +33,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('satuan-produk', SatuanProdukController::class);
         Route::apiResource('produk', ProdukController::class);
 
-        // Master Data Inti (Supervisor, Sales, Outlet)
+        // Master Data Inti
         Route::apiResource('supervisors', SupervisorController::class);
         Route::apiResource('sales', SalesController::class);
         Route::apiResource('outlet', OutletController::class);
+        Route::apiResource('gudang', GudangController::class);
+        Route::apiResource('jenis-tugas', JenisTugasController::class);
+
+        // Modul Prospek
+        Route::apiResource('kategori-prospek', KategoriProspekController::class);
+        Route::apiResource('prospek', ProspekController::class);
     });
 
     // Legacy TableController
