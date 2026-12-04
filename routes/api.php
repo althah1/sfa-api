@@ -26,7 +26,10 @@ use App\Http\Controllers\Api\V1\SupervisorController;
 use App\Http\Controllers\Api\V1\SupplierController;
 use App\Http\Controllers\Api\V1\TugasController;
 use App\Http\Controllers\Api\V1\UploadController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 
 // 1. Rute Publik (Tanpa Token)
 Route::post('/v1/login', [AuthController::class, 'login']);
@@ -41,6 +44,29 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Upload File ke storage/app/public/uploads/ (Semua role terautentikasi)
         Route::post('/upload', [UploadController::class, 'store']);
+
+        // Notifikasi Pengguna (Semua role terautentikasi)
+        Route::get('notifikasi', function (Request $request) {
+            if (!Schema::hasTable('notifikasi')) {
+                return response()->json(['data' => []]);
+            }
+            $items = DB::table('notifikasi')
+                ->where('user_id', $request->user()->id)
+                ->orderByDesc('id')
+                ->limit(50)
+                ->get();
+            return response()->json(['data' => $items]);
+        });
+
+        Route::put('notifikasi/{id}', function (Request $request, $id) {
+            if (Schema::hasTable('notifikasi')) {
+                DB::table('notifikasi')
+                    ->where('id', $id)
+                    ->where('user_id', $request->user()->id)
+                    ->update(['is_read' => true]);
+            }
+            return response()->json(['ok' => true]);
+        });
 
         // A. Read-Only / Referensi Bersama Seluruh Role (Admin, Supervisor, Finance, Sales)
         Route::get('perusahaan', [PerusahaanController::class, 'index']);
@@ -59,6 +85,20 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('kategori-prospek', [KategoriProspekController::class, 'index']);
         Route::get('audit-templates', [AuditFormTemplateController::class, 'index']);
         Route::get('audit-templates/{id}', [AuditFormTemplateController::class, 'show']);
+
+        Route::get('produk-gudang', function (Request $request) {
+            if (!Schema::hasTable('produk_gudang')) {
+                return response()->json(['data' => []]);
+            }
+            $query = DB::table('produk_gudang');
+            if ($request->filled('gudang_id')) {
+                $query->where('gudang_id', $request->query('gudang_id'));
+            }
+            if ($request->filled('produk_id')) {
+                $query->where('produk_id', $request->query('produk_id'));
+            }
+            return response()->json(['data' => $query->get()]);
+        });
 
         // B. Kelola Master Data (Hanya Admin & Supervisor)
         Route::middleware('role:admin,supervisor')->group(function () {
@@ -88,11 +128,16 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::apiResource('gps-monitoring', RiwayatGpsSalesController::class);
         });
 
-        // D. Orders & Billing / Invoice (Admin, Supervisor, Finance, Sales)
+        // D. Orders & Billing / Invoice (Baca bersama: Admin, Supervisor, Finance, Sales)
         Route::middleware('role:admin,supervisor,finance,sales')->group(function () {
             Route::apiResource('orders', OrderController::class);
             Route::apiResource('invoices', InvoiceController::class);
-            Route::apiResource('pembayaran-invoice', PembayaranInvoiceController::class);
+            Route::apiResource('pembayaran-invoice', PembayaranInvoiceController::class)->only(['index', 'show']);
+        });
+
+        // E. Pencatatan Pembayaran Invoice (Khusus Finance & Penagihan Sales — Admin tidak bisa bayar)
+        Route::middleware('role:finance,sales')->group(function () {
+            Route::apiResource('pembayaran-invoice', PembayaranInvoiceController::class)->except(['index', 'show']);
         });
     });
 
