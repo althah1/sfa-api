@@ -13,10 +13,12 @@ class AreaKerjaResource extends JsonResource
             'id'             => $this->id,
             'kode_area'      => $this->kode_area,
             'nama_wilayah'   => $this->nama_wilayah,
+            'kategori_area'  => $this->kategori_area ?? 'Urban',
             'deskripsi_area' => $this->deskripsi_area,
+            'latitude'       => $this->latitude !== null ? (float) $this->latitude : null,
+            'longitude'      => $this->longitude !== null ? (float) $this->longitude : null,
+            'radius_km'      => $this->radius_km !== null ? (float) $this->radius_km : 0,
             'status'         => $this->status ?? 'active',
-            'created_at'     => $this->created_at?->format('Y-m-d H:i:s'),
-            'updated_at'     => $this->updated_at?->format('Y-m-d H:i:s'),
         ];
     }
 }

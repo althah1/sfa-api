@@ -7,17 +7,46 @@ use App\Http\Requests\ProdukRequest;
 use App\Http\Resources\ProdukResource;
 use App\Models\Produk;
 use App\Models\ProdukHargaLog;
+use App\Traits\HasQueryFilters;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class ProdukController extends Controller
 {
-    public function index()
-    {
-        $produk = Produk::with(['kategori', 'satuanDasar', 'stokGudang'])
-            ->orderByDesc('id')
-            ->get();
+    use HasQueryFilters;
 
-        return ProdukResource::collection($produk);
+    public function index(Request $request)
+    {
+        $query = Produk::with(['kategori', 'satuanDasar', 'stokGudang']);
+
+        // Dukungan filter ?status=active/inactive maupun ?is_active=1/0
+        if ($request->filled('status') && $request->input('status') !== 'all') {
+            $query->where('is_active', $request->input('status') === 'active');
+        } elseif ($request->has('is_active')) {
+            $query->where('is_active', filter_var($request->input('is_active'), FILTER_VALIDATE_BOOLEAN));
+        }
+
+        // Filter gudang (gudang_id=none untuk belum ditempatkan, atau ID gudang)
+        if ($request->filled('gudang_id') && $request->input('gudang_id') !== 'all') {
+            $gudangId = $request->input('gudang_id');
+            if ($gudangId === 'none') {
+                $query->whereDoesntHave('stokGudang');
+            } else {
+                $query->whereHas('stokGudang', fn ($q) => $q->where('gudang_id', $gudangId));
+            }
+        }
+
+        $result = $this->applyQueryFilters(
+            query: $query,
+            request: $request,
+            searchableColumns: ['kode_produk', 'nama_produk', 'deskripsi', 'kategori.nama_kategori'],
+            filterableColumns: [
+                'kategori_id' => 'kategori_id',
+            ],
+            dateColumn: 'created_at'
+        );
+
+        return ProdukResource::collection($result);
     }
 
     public function store(ProdukRequest $request): JsonResponse
@@ -49,7 +78,6 @@ class ProdukController extends Controller
         $hargaBeliBaru = (float) $data['harga_beli'];
         $hargaJualBaru = (float) $data['harga_jual'];
 
-        // Catat log perubahan harga secara otomatis jika harga beli/jual berubah
         if ($hargaBeliLama !== $hargaBeliBaru || $hargaJualLama !== $hargaJualBaru) {
             ProdukHargaLog::create([
                 'produk_id'       => $produk->id,

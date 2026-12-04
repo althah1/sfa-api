@@ -9,6 +9,9 @@ class ProdukResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $role = strtolower((string) $request->user()?->role);
+        $canSeeHargaBeli = in_array($role, ['admin', 'supervisor'], true);
+
         return [
             'id'              => $this->id,
             'odoo_product_id' => $this->odoo_product_id,
@@ -18,7 +21,7 @@ class ProdukResource extends JsonResource
             'kategori'        => new KategoriProdukResource($this->whenLoaded('kategori')),
             'satuan_dasar_id' => $this->satuan_dasar_id,
             'satuan_dasar'    => new SatuanProdukResource($this->whenLoaded('satuanDasar')),
-            'harga_beli'      => (float) $this->harga_beli,
+            'harga_beli'      => $this->when($canSeeHargaBeli, (float) $this->harga_beli),
             'harga_jual'      => (float) $this->harga_jual,
             'aturan_harga'    => $this->aturan_harga,
             'deskripsi'       => $this->deskripsi,

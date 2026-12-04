@@ -6,18 +6,46 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\TugasRequest;
 use App\Http\Resources\TugasResource;
 use App\Models\Tugas;
+use App\Traits\HasQueryFilters;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class TugasController extends Controller
 {
-    public function index()
-    {
-        $data = Tugas::with(['sales', 'outlet', 'prospek', 'jenisTugas'])
-            ->orderByDesc('tanggal_tugas')
-            ->orderByDesc('id')
-            ->get();
+    use HasQueryFilters;
 
-        return TugasResource::collection($data);
+    public function index(Request $request)
+    {
+        $query = Tugas::with(['sales', 'outlet', 'prospek', 'jenisTugas']);
+        $this->scopeForSalesUser($query, $request);
+
+        // Filter berdasarkan area kerja outlet / prospek terkait jika dikirim ?area_id=
+        if ($request->filled('area_id') && $request->input('area_id') !== 'all') {
+            $areaId = $request->input('area_id');
+            $query->where(function ($sub) use ($areaId) {
+                $sub->whereHas('outlet', fn ($o) => $o->where('area_kerja_id', $areaId))
+                    ->orWhereHas('prospek', fn ($p) => $p->where('area_kerja_id', $areaId));
+            });
+        }
+
+        $result = $this->applyQueryFilters(
+            query: $query,
+            request: $request,
+            searchableColumns: ['outlet.nama_outlet', 'prospek.nama_prospek', 'sales.nama', 'jenisTugas.nama'],
+            filterableColumns: [
+                'status'         => 'status_tugas',
+                'status_tugas'   => 'status_tugas',
+                'sales_id'       => 'sales_id',
+                'outlet_id'      => 'outlet_id',
+                'prospek_id'     => 'prospek_id',
+                'jenis_tugas_id' => 'jenis_tugas_id',
+            ],
+            dateColumn: 'tanggal_tugas',
+            defaultSort: 'tanggal_tugas',
+            defaultDir: 'desc'
+        );
+
+        return TugasResource::collection($result);
     }
 
     public function store(TugasRequest $request): JsonResponse

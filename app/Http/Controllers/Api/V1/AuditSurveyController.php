@@ -6,18 +6,33 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AuditSurveyRequest;
 use App\Http\Resources\AuditSurveyResource;
 use App\Models\AuditSurvey;
+use App\Traits\HasQueryFilters;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class AuditSurveyController extends Controller
 {
-    public function index()
-    {
-        $data = AuditSurvey::with(['template', 'sales', 'outlet', 'answers.question', 'stockTakes.produk'])
-            ->orderByDesc('id')
-            ->get();
+    use HasQueryFilters;
 
-        return AuditSurveyResource::collection($data);
+    public function index(Request $request)
+    {
+        $query = AuditSurvey::with(['template', 'sales', 'outlet', 'answers.question', 'stockTakes.produk']);
+        $this->scopeForSalesUser($query, $request);
+
+        $result = $this->applyQueryFilters(
+            query: $query,
+            request: $request,
+            searchableColumns: ['catatan', 'outlet.nama_outlet', 'sales.nama', 'template.judul_form'],
+            filterableColumns: [
+                'template_id' => 'template_id',
+                'sales_id'    => 'sales_id',
+                'outlet_id'   => 'outlet_id',
+            ],
+            dateColumn: 'waktu_audit'
+        );
+
+        return AuditSurveyResource::collection($result);
     }
 
     public function store(AuditSurveyRequest $request): JsonResponse

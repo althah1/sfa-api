@@ -12,7 +12,7 @@ class AreaKerjaController extends Controller
 {
     public function index()
     {
-        $data = AreaKerja::latest()->get();
+        $data = AreaKerja::orderByDesc('id')->get();
         return AreaKerjaResource::collection($data);
     }
 

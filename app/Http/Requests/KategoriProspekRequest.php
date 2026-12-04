@@ -16,7 +16,7 @@ class KategoriProspekRequest extends FormRequest
         return [
             'nama_kategori' => ['required', 'string', 'max:100'],
             'deskripsi'     => ['nullable', 'string'],
-            'prioritas'     => ['nullable', 'integer', 'min:1'],
+            'prioritas'     => ['required', 'string', 'max:20'],
             'status'        => ['nullable', 'in:active,inactive'],
         ];
     }

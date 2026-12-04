@@ -8,18 +8,35 @@ use App\Http\Resources\OrderResource;
 use App\Models\Order;
 use App\Models\ProdukGudang;
 use App\Models\RiwayatMutasiStok;
+use App\Traits\HasQueryFilters;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
 {
-    public function index()
-    {
-        $data = Order::with(['sales', 'outlet', 'gudang', 'details.produk'])
-            ->orderByDesc('id')
-            ->get();
+    use HasQueryFilters;
 
-        return OrderResource::collection($data);
+    public function index(Request $request)
+    {
+        $query = Order::with(['sales', 'outlet', 'gudang', 'details.produk']);
+        $this->scopeForSalesUser($query, $request);
+
+        $result = $this->applyQueryFilters(
+            query: $query,
+            request: $request,
+            searchableColumns: ['nomor_order', 'outlet.nama_outlet', 'sales.nama'],
+            filterableColumns: [
+                'status'       => 'status_order',
+                'status_order' => 'status_order',
+                'sales_id'     => 'sales_id',
+                'outlet_id'    => 'outlet_id',
+                'gudang_id'    => 'gudang_id',
+            ],
+            dateColumn: 'tanggal_order'
+        );
+
+        return OrderResource::collection($result);
     }
 
     public function store(OrderRequest $request): JsonResponse
@@ -79,7 +96,6 @@ class OrderController extends Controller
                     'total_item'     => $subItem + $ppnItem,
                 ];
 
-                // Kunci baris stok gudang jika order langsung disetujui
                 if (in_array(strtolower($data['status_order']), ['approved', 'disetujui'])) {
                     $stokGudang = ProdukGudang::where('produk_id', $item['produk_id'])
                         ->where('gudang_id', $data['gudang_id'])

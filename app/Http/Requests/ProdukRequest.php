@@ -29,7 +29,7 @@ class ProdukRequest extends FormRequest
             'satuan_dasar_id' => ['nullable', 'integer', 'exists:satuan_produk,id'],
             'harga_beli'      => ['required', 'numeric', 'min:0'],
             'harga_jual'      => ['required', 'numeric', 'min:0'],
-            'aturan_harga'    => ['nullable', 'string', 'max:100'],
+            'aturan_harga'    => ['nullable', 'integer'],
             'deskripsi'       => ['nullable', 'string'],
             'is_active'       => ['nullable', 'boolean'],
         ];

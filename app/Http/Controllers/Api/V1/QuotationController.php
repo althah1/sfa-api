@@ -6,18 +6,33 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\QuotationRequest;
 use App\Http\Resources\QuotationResource;
 use App\Models\Quotation;
+use App\Traits\HasQueryFilters;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class QuotationController extends Controller
 {
-    public function index()
-    {
-        $data = Quotation::with(['sales', 'outlet', 'details.produk'])
-            ->orderByDesc('id')
-            ->get();
+    use HasQueryFilters;
 
-        return QuotationResource::collection($data);
+    public function index(Request $request)
+    {
+        $query = Quotation::with(['sales', 'outlet', 'details.produk']);
+        $this->scopeForSalesUser($query, $request);
+
+        $result = $this->applyQueryFilters(
+            query: $query,
+            request: $request,
+            searchableColumns: ['nomor_quotation', 'outlet.nama_outlet', 'sales.nama'],
+            filterableColumns: [
+                'status'    => 'status',
+                'sales_id'  => 'sales_id',
+                'outlet_id' => 'outlet_id',
+            ],
+            dateColumn: 'tanggal_quotation'
+        );
+
+        return QuotationResource::collection($result);
     }
 
     public function store(QuotationRequest $request): JsonResponse

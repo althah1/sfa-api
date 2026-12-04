@@ -15,11 +15,4 @@ class KategoriProspek extends Model
         'prioritas',
         'status',
     ];
-
-    protected function casts(): array
-    {
-        return [
-            'prioritas' => 'integer',
-        ];
-    }
 }

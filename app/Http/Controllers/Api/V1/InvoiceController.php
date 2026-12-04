@@ -7,18 +7,42 @@ use App\Http\Requests\InvoiceRequest;
 use App\Http\Resources\InvoiceResource;
 use App\Models\Invoice;
 use App\Models\RiwayatStatusInvoice;
+use App\Traits\HasQueryFilters;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class InvoiceController extends Controller
 {
-    public function index()
-    {
-        $data = Invoice::with(['order', 'sales', 'outlet', 'details.produk', 'banks', 'pembayaran'])
-            ->orderByDesc('id')
-            ->get();
+    use HasQueryFilters;
 
-        return InvoiceResource::collection($data);
+    public function index(Request $request)
+    {
+        $query = Invoice::with(['order', 'sales', 'outlet', 'details.produk', 'banks', 'pembayaran']);
+        $this->scopeForSalesUser($query, $request);
+
+        // Dukungan parameter ?status= (bisa cocok ke status_dokumen atau status_pembayaran)
+        if ($request->filled('status') && $request->input('status') !== 'all') {
+            $st = $request->input('status');
+            $query->where(function ($sub) use ($st) {
+                $sub->where('status_dokumen', $st)->orWhere('status_pembayaran', $st);
+            });
+        }
+
+        $result = $this->applyQueryFilters(
+            query: $query,
+            request: $request,
+            searchableColumns: ['nomor_invoice', 'outlet.nama_outlet', 'sales.nama'],
+            filterableColumns: [
+                'status_dokumen'    => 'status_dokumen',
+                'status_pembayaran' => 'status_pembayaran',
+                'sales_id'          => 'sales_id',
+                'outlet_id'         => 'outlet_id',
+            ],
+            dateColumn: 'tanggal_invoice'
+        );
+
+        return InvoiceResource::collection($result);
     }
 
     public function store(InvoiceRequest $request): JsonResponse
