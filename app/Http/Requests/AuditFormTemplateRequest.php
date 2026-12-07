@@ -19,6 +19,7 @@ class AuditFormTemplateRequest extends FormRequest
             'versi'                      => ['nullable', 'string', 'max:30'],
             'is_active'                  => ['nullable', 'boolean'],
             'questions'                  => ['nullable', 'array'],
+            'questions.*.id'             => ['nullable', 'integer'],
             'questions.*.pertanyaan'     => ['required', 'string'],
             'questions.*.tipe_jawaban'   => ['required', 'string', 'max:50'],
             'questions.*.opsi_jawaban'   => ['nullable', 'string'],

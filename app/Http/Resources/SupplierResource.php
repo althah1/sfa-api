@@ -21,6 +21,11 @@ class SupplierResource extends JsonResource
             'bank_id'       => $this->bank_id,
             'bank'          => new BankResource($this->whenLoaded('bank')),
             'status'        => $this->status ?? 'active',
+            'produk_ids'    => $this->whenLoaded(
+                'produkItems',
+                fn () => $this->produkItems->pluck('produk_id')->values()->all(),
+                []
+            ),
             'produk_items'  => $this->whenLoaded('produkItems'),
             'created_at'    => $this->created_at,
         ];

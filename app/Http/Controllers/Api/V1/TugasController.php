@@ -16,7 +16,7 @@ class TugasController extends Controller
 
     public function index(Request $request)
     {
-        $query = Tugas::with(['sales', 'outlet', 'prospek', 'jenisTugas']);
+        $query = Tugas::with(['sales.areaKerja', 'outlet.areaKerja', 'prospek.areaKerja', 'jenisTugas']);
         $this->scopeForSalesUser($query, $request);
 
         // Filter berdasarkan area kerja outlet / prospek terkait jika dikirim ?area_id=
@@ -51,7 +51,7 @@ class TugasController extends Controller
     public function store(TugasRequest $request): JsonResponse
     {
         $tugas = Tugas::create($request->validated());
-        $tugas->load(['sales', 'outlet', 'prospek', 'jenisTugas']);
+        $tugas->load(['sales.areaKerja', 'outlet.areaKerja', 'prospek.areaKerja', 'jenisTugas']);
 
         return (new TugasResource($tugas))
             ->additional(['message' => 'Tugas berhasil ditambahkan'])
@@ -61,7 +61,7 @@ class TugasController extends Controller
 
     public function show(int $id): TugasResource
     {
-        $tugas = Tugas::with(['sales', 'outlet', 'prospek', 'jenisTugas'])->findOrFail($id);
+        $tugas = Tugas::with(['sales.areaKerja', 'outlet.areaKerja', 'prospek.areaKerja', 'jenisTugas'])->findOrFail($id);
         return new TugasResource($tugas);
     }
 
@@ -69,7 +69,7 @@ class TugasController extends Controller
     {
         $tugas = Tugas::findOrFail($id);
         $tugas->update($request->validated());
-        $tugas->load(['sales', 'outlet', 'prospek', 'jenisTugas']);
+        $tugas->load(['sales.areaKerja', 'outlet.areaKerja', 'prospek.areaKerja', 'jenisTugas']);
 
         return (new TugasResource($tugas))
             ->additional(['message' => 'Tugas berhasil diperbarui']);

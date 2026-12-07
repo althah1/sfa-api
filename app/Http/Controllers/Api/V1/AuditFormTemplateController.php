@@ -13,7 +13,11 @@ class AuditFormTemplateController extends Controller
 {
     public function index()
     {
-        $data = AuditFormTemplate::with('questions')->orderByDesc('id')->get();
+        $data = AuditFormTemplate::with('questions')
+            ->orderByDesc('is_active')
+            ->orderByDesc('id')
+            ->get();
+
         return AuditFormTemplateResource::collection($data);
     }
 
@@ -24,11 +28,18 @@ class AuditFormTemplateController extends Controller
             $questions = $data['questions'] ?? [];
             unset($data['questions']);
 
+            $isActive = $data['is_active'] ?? true;
+            if ($isActive) {
+                AuditFormTemplate::where('is_active', true)->update(['is_active' => false]);
+            }
+
+            $data['is_active'] = $isActive;
             $data['created_at'] = now();
             $template = AuditFormTemplate::create($data);
 
-            if (!empty($questions)) {
-                $template->questions()->createMany($questions);
+            foreach ($questions as $q) {
+                unset($q['id']);
+                $template->questions()->create($q);
             }
 
             return $template->load('questions');
@@ -53,12 +64,48 @@ class AuditFormTemplateController extends Controller
             $questions = $data['questions'] ?? null;
             unset($data['questions']);
 
+            if (!empty($data['is_active'])) {
+                AuditFormTemplate::where('id', '!=', $template->id)
+                    ->where('is_active', true)
+                    ->update(['is_active' => false]);
+            }
+
             $template->update($data);
 
             if ($questions !== null) {
-                $template->questions()->delete();
-                if (!empty($questions)) {
-                    $template->questions()->createMany($questions);
+                $keptIds = [];
+
+                foreach ($questions as $q) {
+                    $qId = $q['id'] ?? null;
+                    unset($q['id']);
+                    $q['is_active'] = true;
+
+                    if ($qId) {
+                        $existing = $template->questions()->where('id', $qId)->first();
+                        if ($existing) {
+                            $existing->update($q);
+                            $keptIds[] = $existing->id;
+                            continue;
+                        }
+                    }
+
+                    $created = $template->questions()->create($q);
+                    $keptIds[] = $created->id;
+                }
+
+                // Pertanyaan yang dihapus dari form: hapus jika belum pernah dipakai di audit_answers,
+                // atau set is_active = false jika sudah punya riwayat jawaban agar FK tetap aman.
+                $removed = $template->questions()->whereNotIn('id', $keptIds)->get();
+                foreach ($removed as $oldQuestion) {
+                    $hasAnswers = DB::table('audit_answers')
+                        ->where('question_id', $oldQuestion->id)
+                        ->exists();
+
+                    if ($hasAnswers) {
+                        $oldQuestion->update(['is_active' => false]);
+                    } else {
+                        $oldQuestion->delete();
+                    }
                 }
             }
 
@@ -71,8 +118,15 @@ class AuditFormTemplateController extends Controller
 
     public function destroy(int $id): JsonResponse
     {
-        DB::transaction(function () use ($id) {
-            $template = AuditFormTemplate::findOrFail($id);
+        $template = AuditFormTemplate::findOrFail($id);
+        $hasSurveys = DB::table('audit_surveys')->where('template_id', $template->id)->exists();
+
+        if ($hasSurveys) {
+            $template->update(['is_active' => false]);
+            return response()->json(['message' => 'Template sudah pernah digunakan, status diubah menjadi nonaktif']);
+        }
+
+        DB::transaction(function () use ($template) {
             $template->questions()->delete();
             $template->delete();
         });
