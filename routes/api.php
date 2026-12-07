@@ -123,6 +123,9 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::apiResource('prospek', ProspekController::class);
             Route::apiResource('rute-kunjungan', RuteKunjunganController::class);
             Route::apiResource('tugas', TugasController::class);
+            Route::patch('quotations/{id}/approval', [QuotationController::class, 'decideApproval']);
+            Route::patch('quotations/{id}/status', [QuotationController::class, 'updateStatus']);
+            Route::post('quotations/{id}/convert-order', [QuotationController::class, 'convertOrder']);
             Route::apiResource('quotations', QuotationController::class);
             Route::apiResource('audit-surveys', AuditSurveyController::class);
             Route::apiResource('gps-monitoring', RiwayatGpsSalesController::class);
@@ -130,7 +133,12 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // D. Orders & Billing / Invoice (Baca bersama: Admin, Supervisor, Finance, Sales)
         Route::middleware('role:admin,supervisor,finance,sales')->group(function () {
+            Route::post('orders/{id}/approve', [OrderController::class, 'approve']);
+            Route::post('orders/{id}/reject', [OrderController::class, 'reject']);
+            Route::patch('orders/{id}/status', [OrderController::class, 'updateStatus']);
+            Route::post('orders/{id}/cancel', [OrderController::class, 'cancel']);
             Route::apiResource('orders', OrderController::class);
+            Route::patch('invoices/{id}/deliver', [InvoiceController::class, 'markDelivered']);
             Route::apiResource('invoices', InvoiceController::class);
             Route::apiResource('pembayaran-invoice', PembayaranInvoiceController::class)->only(['index', 'show']);
         });

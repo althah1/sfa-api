@@ -11,6 +11,7 @@ use App\Traits\HasQueryFilters;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class InvoiceController extends Controller
 {
@@ -196,6 +197,48 @@ class InvoiceController extends Controller
 
         return (new InvoiceResource($invoice))
             ->additional(['message' => 'Invoice berhasil diperbarui']);
+    }
+
+    public function markDelivered(Request $request, int $id): InvoiceResource
+    {
+        $invoice = DB::transaction(function () use ($request, $id) {
+            $invoice = Invoice::lockForUpdate()->findOrFail($id);
+            $actor = $request->input('faktur_delivered_by')
+                ?: ($request->user()?->nama ?? $request->user()?->name ?? 'Sales');
+            $stamp = $request->input('faktur_delivered_at') ?: now()->format('Y-m-d H:i:s');
+
+            $updates = [];
+            if (Schema::hasColumn('invoices', 'faktur_delivered')) {
+                $updates['faktur_delivered'] = true;
+            }
+            if (Schema::hasColumn('invoices', 'faktur_delivered_at')) {
+                $updates['faktur_delivered_at'] = $stamp;
+            }
+            if (Schema::hasColumn('invoices', 'faktur_delivered_by')) {
+                $updates['faktur_delivered_by'] = $actor;
+            }
+            if (Schema::hasColumn('invoices', 'catatan') && empty($invoice->catatan)) {
+                $updates['catatan'] = "Faktur diserahkan oleh {$actor} pada {$stamp}";
+            }
+
+            if (!empty($updates)) {
+                $invoice->forceFill($updates)->save();
+            }
+
+            RiwayatStatusInvoice::create([
+                'invoice_id'      => $invoice->id,
+                'user_id'         => $request->user()?->id,
+                'status_lama'     => $invoice->status_dokumen,
+                'status_baru'     => $invoice->status_dokumen,
+                'waktu_perubahan' => now(),
+                'keterangan'      => "Faktur fisik diserahkan ke pelanggan oleh {$actor}",
+            ]);
+
+            return $invoice->load(['order', 'sales', 'outlet', 'details.produk', 'banks', 'pembayaran']);
+        });
+
+        return (new InvoiceResource($invoice))
+            ->additional(['message' => 'Faktur berhasil ditandai telah diserahkan ke pelanggan']);
     }
 
     public function destroy(int $id): JsonResponse

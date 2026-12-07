@@ -69,4 +69,9 @@ class Invoice extends Model
     {
         return $this->hasMany(RiwayatStatusInvoice::class, 'invoice_id')->orderByDesc('id');
     }
+
+    public function invoice()
+    {
+        return $this->hasOne(Invoice::class, 'order_id');
+    }
 }
