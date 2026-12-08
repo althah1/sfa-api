@@ -13,11 +13,14 @@ class KategoriProspekRequest extends FormRequest
 
     public function rules(): array
     {
+        $isUpdate = $this->isMethod('PUT') || $this->isMethod('PATCH');
+        $req = $isUpdate ? 'sometimes' : 'required';
+
         return [
-            'nama_kategori' => ['required', 'string', 'max:100'],
-            'deskripsi'     => ['nullable', 'string'],
-            'prioritas'     => ['required', 'string', 'max:20'],
-            'status'        => ['nullable', 'in:active,inactive'],
+            'nama_kategori' => [$req, 'string', 'max:100'],
+            'prioritas'     => [$req, 'string', 'in:Tinggi,Sedang,Rendah'],
+            'deskripsi'     => ['nullable', 'string', 'max:255'],
+            'status'        => ['nullable', 'string', 'in:active,inactive'],
         ];
     }
 }

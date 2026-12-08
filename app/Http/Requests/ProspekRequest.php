@@ -13,17 +13,20 @@ class ProspekRequest extends FormRequest
 
     public function rules(): array
     {
+        $isUpdate = $this->isMethod('PUT') || $this->isMethod('PATCH');
+        $req = $isUpdate ? 'sometimes' : 'required';
+
         return [
-            'nama_toko'                 => ['required', 'string', 'max:150'],
-            'nama_pemilik'              => ['nullable', 'string', 'max:150'],
-            'kontak'                    => ['nullable', 'string', 'max:30'],
-            'alamat'                    => ['required', 'string'],
-            'area_kerja_id'             => ['nullable', 'integer', 'exists:area_kerja,id'],
+            'nama_toko'                 => [$req, 'string', 'max:100'],
+            'nama_pemilik'              => ['nullable', 'string', 'max:100'],
+            'kontak'                    => ['nullable', 'string', 'max:20'],
+            'alamat'                    => ['nullable', 'string'],
+            'area_kerja_id'             => [$req, 'integer', 'exists:area_kerja,id'],
             'penanggung_jawab_sales_id' => ['nullable', 'integer', 'exists:sales,id'],
-            'kategori_prospek_id'       => ['nullable', 'integer', 'exists:kategori_prospek,id'],
-            'latitude'                  => ['nullable', 'numeric', 'between:-90,90'],
-            'longitude'                 => ['nullable', 'numeric', 'between:-180,180'],
-            'status'                    => ['nullable', 'string', 'max:50'],
+            'kategori_prospek_id'       => [$req, 'integer', 'exists:kategori_prospek,id'],
+            'latitude'                  => ['nullable', 'numeric'],
+            'longitude'                 => ['nullable', 'numeric'],
+            'status'                    => ['nullable', 'string', 'max:20'],
             'catatan'                   => ['nullable', 'string'],
         ];
     }

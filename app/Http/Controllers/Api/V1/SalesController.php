@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SalesRequest;
 use App\Http\Resources\SalesResource;
 use App\Models\Sales;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 
 class SalesController extends Controller
@@ -45,8 +46,23 @@ class SalesController extends Controller
 
     public function destroy(int $id): JsonResponse
     {
-        Sales::findOrFail($id)->delete();
+        $sales = Sales::findOrFail($id);
 
-        return response()->json(['message' => 'Data sales berhasil dihapus']);
+        try {
+            $sales->delete();
+
+            return response()->json([
+                'message' => 'Data sales berhasil dihapus.',
+            ]);
+        } catch (QueryException $e) {
+            // Kode error MySQL 1451 = Foreign key constraint fails
+            if (($e->errorInfo[1] ?? null) === 1451) {
+                return response()->json([
+                    'message' => 'Sales tidak dapat dihapus karena sudah memiliki riwayat transaksi/audit. Ubah statusnya menjadi Nonaktif.',
+                ], 422);
+            }
+
+            throw $e;
+        }
     }
 }

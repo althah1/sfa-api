@@ -39,6 +39,7 @@ class AuditFormTemplateController extends Controller
 
             foreach ($questions as $q) {
                 unset($q['id']);
+                $q['bobot_nilai'] = max(1, (int) ($q['bobot_nilai'] ?? 1));
                 $template->questions()->create($q);
             }
 
@@ -79,6 +80,7 @@ class AuditFormTemplateController extends Controller
                     $qId = $q['id'] ?? null;
                     unset($q['id']);
                     $q['is_active'] = true;
+                    $q['bobot_nilai'] = max(1, (int) ($q['bobot_nilai'] ?? 1));
 
                     if ($qId) {
                         $existing = $template->questions()->where('id', $qId)->first();
@@ -93,8 +95,6 @@ class AuditFormTemplateController extends Controller
                     $keptIds[] = $created->id;
                 }
 
-                // Pertanyaan yang dihapus dari form: hapus jika belum pernah dipakai di audit_answers,
-                // atau set is_active = false jika sudah punya riwayat jawaban agar FK tetap aman.
                 $removed = $template->questions()->whereNotIn('id', $keptIds)->get();
                 foreach ($removed as $oldQuestion) {
                     $hasAnswers = DB::table('audit_answers')
@@ -119,7 +119,7 @@ class AuditFormTemplateController extends Controller
     public function destroy(int $id): JsonResponse
     {
         $template = AuditFormTemplate::findOrFail($id);
-        $hasSurveys = DB::table('audit_surveys')->where('template_id', $template->id)->exists();
+        $hasSurveys = DB::table('audit_survey')->where('template_id', $template->id)->exists();
 
         if ($hasSurveys) {
             $template->update(['is_active' => false]);

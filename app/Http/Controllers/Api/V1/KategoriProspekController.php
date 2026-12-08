@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\KategoriProspekRequest;
 use App\Http\Resources\KategoriProspekResource;
 use App\Models\KategoriProspek;
+use App\Models\Prospek;
 use Illuminate\Http\JsonResponse;
 
 class KategoriProspekController extends Controller
@@ -41,7 +42,19 @@ class KategoriProspekController extends Controller
 
     public function destroy(int $id): JsonResponse
     {
-        KategoriProspek::findOrFail($id)->delete();
+        $kategori = KategoriProspek::findOrFail($id);
+        $usedCount = Prospek::where('kategori_prospek_id', $id)->count();
+
+        if ($usedCount > 0) {
+            $kategori->update(['status' => 'inactive']);
+
+            return response()->json([
+                'message' => "Kategori masih dipakai {$usedCount} prospek — status diubah ke Nonaktif.",
+                'soft_deleted' => true,
+            ]);
+        }
+
+        $kategori->delete();
 
         return response()->json(['message' => 'Kategori prospek berhasil dihapus']);
     }

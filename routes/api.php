@@ -83,6 +83,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('outlet/{id}', [OutletController::class, 'show']);
         Route::get('jenis-tugas', [JenisTugasController::class, 'index']);
         Route::get('kategori-prospek', [KategoriProspekController::class, 'index']);
+        Route::get('prospek', [ProspekController::class, 'index']);
+        Route::get('prospek/{id}', [ProspekController::class, 'show']);
         Route::get('audit-templates', [AuditFormTemplateController::class, 'index']);
         Route::get('audit-templates/{id}', [AuditFormTemplateController::class, 'show']);
 
@@ -120,7 +122,7 @@ Route::middleware('auth:sanctum')->group(function () {
         // C. Operasional Lapangan & Transaksi (Admin, Supervisor, Sales)
         Route::middleware('role:admin,supervisor,sales')->group(function () {
             Route::apiResource('outlet', OutletController::class)->except(['index', 'show']);
-            Route::apiResource('prospek', ProspekController::class);
+            Route::apiResource('prospek', ProspekController::class)->except(['index', 'show']);
             Route::apiResource('rute-kunjungan', RuteKunjunganController::class);
             Route::apiResource('tugas', TugasController::class);
             Route::patch('quotations/{id}/approval', [QuotationController::class, 'decideApproval']);
