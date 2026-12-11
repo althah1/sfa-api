@@ -8,12 +8,32 @@ class TugasRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $role = strtolower((string) ($this->user()?->role ?? ''));
+
+        if ($this->isMethod('POST')) {
+            return $role === 'supervisor';
+        }
+
+        if ($this->isMethod('PUT') || $this->isMethod('PATCH')) {
+            return in_array($role, ['supervisor', 'sales'], true);
+        }
+
+        return false;
     }
 
     public function rules(): array
     {
-        $sometimes = $this->isMethod('PUT') || $this->isMethod('PATCH') ? ['sometimes'] : [];
+        $role = strtolower((string) ($this->user()?->role ?? ''));
+        $isUpdate = $this->isMethod('PUT') || $this->isMethod('PATCH');
+
+        if ($isUpdate && $role === 'sales') {
+            return [
+                'status_tugas' => ['sometimes', 'string', 'max:50'],
+                'catatan'      => ['nullable', 'string'],
+            ];
+        }
+
+        $sometimes = $isUpdate ? ['sometimes'] : [];
 
         return [
             'tanggal_tugas'  => [...$sometimes, 'required', 'date'],

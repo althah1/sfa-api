@@ -124,13 +124,23 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::apiResource('outlet', OutletController::class)->except(['index', 'show']);
             Route::apiResource('prospek', ProspekController::class)->except(['index', 'show']);
             Route::apiResource('rute-kunjungan', RuteKunjunganController::class);
-            Route::apiResource('tugas', TugasController::class);
+            Route::apiResource('tugas', TugasController::class)->only(['index', 'show']);
             Route::patch('quotations/{id}/approval', [QuotationController::class, 'decideApproval']);
             Route::patch('quotations/{id}/status', [QuotationController::class, 'updateStatus']);
             Route::post('quotations/{id}/convert-order', [QuotationController::class, 'convertOrder']);
             Route::apiResource('quotations', QuotationController::class);
             Route::apiResource('audit-surveys', AuditSurveyController::class);
             Route::apiResource('gps-monitoring', RiwayatGpsSalesController::class);
+        });
+
+        // C2. Pembuatan & Penghapusan Otomatisasi Tugas (Hanya Supervisor)
+        Route::middleware('role:supervisor')->group(function () {
+            Route::apiResource('tugas', TugasController::class)->only(['store', 'destroy']);
+        });
+
+        // C3. Pembaruan Jadwal Tugas (Supervisor) & Penyelesaian Tugas Lapangan (Sales)
+        Route::middleware('role:supervisor,sales')->group(function () {
+            Route::apiResource('tugas', TugasController::class)->only(['update']);
         });
 
         // D. Orders & Billing / Invoice (Baca bersama: Admin, Supervisor, Finance, Sales)

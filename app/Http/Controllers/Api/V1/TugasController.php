@@ -50,6 +50,12 @@ class TugasController extends Controller
 
     public function store(TugasRequest $request): JsonResponse
     {
+        if (strtolower((string) ($request->user()?->role ?? '')) !== 'supervisor') {
+            return response()->json([
+                'message' => 'Hanya Supervisor yang berhak membuat jadwal otomatisasi tugas.',
+            ], 403);
+        }
+
         $tugas = Tugas::create($request->validated());
         $tugas->load(['sales.areaKerja', 'outlet.areaKerja', 'prospek.areaKerja', 'jenisTugas']);
 
@@ -65,9 +71,25 @@ class TugasController extends Controller
         return new TugasResource($tugas);
     }
 
-    public function update(TugasRequest $request, int $id): TugasResource
+    public function update(TugasRequest $request, int $id): TugasResource|JsonResponse
     {
+        $user = $request->user();
+        $role = strtolower((string) ($user?->role ?? ''));
         $tugas = Tugas::findOrFail($id);
+
+        if ($role === 'sales') {
+            $salesId = $user?->sales?->id ?? $user?->sales_id;
+            if (!$salesId || (int) $tugas->sales_id !== (int) $salesId) {
+                return response()->json([
+                    'message' => 'Anda tidak berhak mengubah tugas sales lain.',
+                ], 403);
+            }
+        } elseif ($role !== 'supervisor') {
+            return response()->json([
+                'message' => 'Hanya Supervisor yang berhak mengubah jadwal tugas.',
+            ], 403);
+        }
+
         $tugas->update($request->validated());
         $tugas->load(['sales.areaKerja', 'outlet.areaKerja', 'prospek.areaKerja', 'jenisTugas']);
 
@@ -75,8 +97,14 @@ class TugasController extends Controller
             ->additional(['message' => 'Tugas berhasil diperbarui']);
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
+        if (strtolower((string) ($request->user()?->role ?? '')) !== 'supervisor') {
+            return response()->json([
+                'message' => 'Hanya Supervisor yang berhak menghapus jadwal tugas.',
+            ], 403);
+        }
+
         Tugas::findOrFail($id)->delete();
 
         return response()->json(['message' => 'Tugas berhasil dihapus']);
