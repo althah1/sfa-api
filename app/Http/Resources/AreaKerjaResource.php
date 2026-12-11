@@ -9,6 +9,12 @@ class AreaKerjaResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $usage = [
+            'sales'   => (int) ($this->sales_count ?? 0),
+            'outlet'  => (int) ($this->outlet_count ?? 0),
+            'prospek' => (int) ($this->prospek_count ?? 0),
+        ];
+
         return [
             'id'             => $this->id,
             'kode_area'      => $this->kode_area,
@@ -19,6 +25,8 @@ class AreaKerjaResource extends JsonResource
             'longitude'      => $this->longitude !== null ? (float) $this->longitude : null,
             'radius_km'      => $this->radius_km !== null ? (float) $this->radius_km : 0,
             'status'         => $this->status ?? 'active',
+            'usage'          => $usage,
+            'is_used'        => array_sum($usage) > 0,
         ];
     }
 }

@@ -9,6 +9,15 @@ class OutletResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $usage = [
+            'quotation' => (int) ($this->quotation_count ?? 0),
+            'order'     => (int) ($this->order_count ?? 0),
+            'invoice'   => (int) ($this->invoice_count ?? 0),
+            'tugas'     => (int) ($this->tugas_count ?? 0),
+            'rute'      => (int) ($this->rute_count ?? 0),
+            'audit'     => (int) ($this->audit_count ?? 0),
+        ];
+
         return [
             'id'                        => $this->id,
             'kode_outlet'               => $this->kode_outlet,
@@ -26,6 +35,8 @@ class OutletResource extends JsonResource
             'area_kerja_id'             => $this->area_kerja_id,
             'area_kerja'                => new AreaKerjaResource($this->whenLoaded('areaKerja')),
             'status'                    => $this->status ?? 'active',
+            'usage'                     => $usage,
+            'is_used'                   => array_sum($usage) > 0,
         ];
     }
 }

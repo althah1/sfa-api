@@ -12,6 +12,15 @@ class ProdukResource extends JsonResource
         $role = strtolower((string) $request->user()?->role);
         $canSeeHargaBeli = in_array($role, ['admin', 'supervisor'], true);
 
+        $usage = [
+            'gudang'     => (int) ($this->gudang_count ?? 0),
+            'supplier'   => (int) ($this->supplier_count ?? 0),
+            'quotation'  => (int) ($this->quotation_count ?? 0),
+            'order'      => (int) ($this->order_count ?? 0),
+            'invoice'    => (int) ($this->invoice_count ?? 0),
+            'stock take' => (int) ($this->stock_take_count ?? 0),
+        ];
+
         return [
             'id'              => $this->id,
             'odoo_product_id' => $this->odoo_product_id,
@@ -26,6 +35,8 @@ class ProdukResource extends JsonResource
             'aturan_harga'    => $this->aturan_harga,
             'deskripsi'       => $this->deskripsi,
             'is_active'       => (bool) ($this->is_active ?? true),
+            'usage'           => $usage,
+            'is_used'         => array_sum($usage) > 0,
             'multi_satuan'    => $this->whenLoaded('multiSatuan'),
             'stok_gudang'     => $this->whenLoaded('stokGudang'),
             'harga_logs'      => $this->whenLoaded('hargaLogs'),

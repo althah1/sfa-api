@@ -7,17 +7,45 @@ use App\Http\Requests\RuteKunjunganRequest;
 use App\Http\Resources\RuteKunjunganResource;
 use App\Models\RuteKunjungan;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class RuteKunjunganController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $data = RuteKunjungan::with(['sales', 'outlet'])
+        $query = RuteKunjungan::with(['sales', 'outlet'])
             ->orderByDesc('tanggal_rute')
-            ->orderBy('urutan_kunjungan')
-            ->get();
+            ->orderBy('urutan_kunjungan');
 
-        return RuteKunjunganResource::collection($data);
+        if ($search = trim((string) $request->query('search', ''))) {
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('sales', fn ($s) => $s->where('nama', 'like', "%{$search}%"))
+                  ->orWhereHas('outlet', fn ($o) => $o->where('nama_outlet', 'like', "%{$search}%"));
+            });
+        }
+
+        if ($salesId = $request->query('sales_id')) {
+            if ($salesId !== 'all') {
+                $query->where('sales_id', $salesId);
+            }
+        }
+
+        if ($tanggal = $request->query('tanggal_rute') ?? $request->query('tanggal')) {
+            $query->whereDate('tanggal_rute', $tanggal);
+        }
+
+        if ($status = $request->query('status')) {
+            if ($status !== 'all') {
+                $query->where('status_kunjungan', $status);
+            }
+        }
+
+        if ($request->boolean('all')) {
+            return RuteKunjunganResource::collection($query->get());
+        }
+
+        $perPage = min(max((int) $request->query('per_page', 10), 1), 100);
+        return RuteKunjunganResource::collection($query->paginate($perPage));
     }
 
     public function store(RuteKunjunganRequest $request): JsonResponse

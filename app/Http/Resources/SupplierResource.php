@@ -9,6 +9,10 @@ class SupplierResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $usage = [
+            'produk dipasok' => (int) ($this->produk_count ?? 0),
+        ];
+
         return [
             'id'            => $this->id,
             'kode_supplier' => $this->kode_supplier,
@@ -27,6 +31,8 @@ class SupplierResource extends JsonResource
                 []
             ),
             'produk_items'  => $this->whenLoaded('produkItems'),
+            'usage'         => $usage,
+            'is_used'       => array_sum($usage) > 0,
             'created_at'    => $this->created_at,
         ];
     }

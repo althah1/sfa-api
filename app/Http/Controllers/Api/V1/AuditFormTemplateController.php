@@ -7,18 +7,38 @@ use App\Http\Requests\AuditFormTemplateRequest;
 use App\Http\Resources\AuditFormTemplateResource;
 use App\Models\AuditFormTemplate;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class AuditFormTemplateController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $data = AuditFormTemplate::with('questions')
+        $query = AuditFormTemplate::with('questions')
             ->orderByDesc('is_active')
-            ->orderByDesc('id')
-            ->get();
+            ->orderByDesc('id');
 
-        return AuditFormTemplateResource::collection($data);
+        if ($search = trim((string) $request->query('search', ''))) {
+            $query->where(function ($q) use ($search) {
+                $q->where('judul_form', 'like', "%{$search}%")
+                  ->orWhere('deskripsi', 'like', "%{$search}%");
+            });
+        }
+
+        if ($status = $request->query('status')) {
+            if ($status === 'active') {
+                $query->where('is_active', true);
+            } elseif ($status === 'inactive') {
+                $query->where('is_active', false);
+            }
+        }
+
+        if ($request->boolean('all')) {
+            return AuditFormTemplateResource::collection($query->get());
+        }
+
+        $perPage = min(max((int) $request->query('per_page', 10), 1), 100);
+        return AuditFormTemplateResource::collection($query->paginate($perPage));
     }
 
     public function store(AuditFormTemplateRequest $request): JsonResponse

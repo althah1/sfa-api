@@ -9,6 +9,10 @@ class ProspekResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $usage = [
+            'tugas' => (int) ($this->tugas_count ?? 0),
+        ];
+
         return [
             'id'                        => $this->id,
             'nama_toko'                 => $this->nama_toko,
@@ -25,6 +29,8 @@ class ProspekResource extends JsonResource
             'longitude'                 => $this->longitude !== null ? (float) $this->longitude : null,
             'status'                    => $this->status,
             'catatan'                   => $this->catatan,
+            'usage'                     => $usage,
+            'is_used'                   => array_sum($usage) > 0,
         ];
     }
 }
