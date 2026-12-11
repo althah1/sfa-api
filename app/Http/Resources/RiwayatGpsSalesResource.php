@@ -9,10 +9,18 @@ class RiwayatGpsSalesResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $sales = $this->whenLoaded('sales');
+
         return [
             'id'               => $this->id,
             'sales_id'         => $this->sales_id,
-            'sales'            => new SalesResource($this->whenLoaded('sales')),
+            'nik'              => $sales?->nik,
+            'nama_sales'       => $sales?->nama,
+            'area_kerja_id'    => $sales?->area_kerja_id,
+            'area_kerja'       => $sales && $sales->relationLoaded('areaKerja')
+                ? new AreaKerjaResource($sales->areaKerja)
+                : null,
+            'sales'            => new SalesResource($sales),
             'latitude'         => (float) $this->latitude,
             'longitude'        => (float) $this->longitude,
             'battery_level'    => $this->battery_level,

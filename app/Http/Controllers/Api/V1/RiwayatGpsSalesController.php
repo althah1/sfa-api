@@ -12,7 +12,11 @@ class RiwayatGpsSalesController extends Controller
 {
     public function index()
     {
-        $data = RiwayatGpsSales::with('sales')->orderByDesc('recorded_at')->orderByDesc('id')->get();
+        $data = RiwayatGpsSales::with(['sales.areaKerja'])
+            ->orderByDesc('recorded_at')
+            ->orderByDesc('id')
+            ->get();
+
         return RiwayatGpsSalesResource::collection($data);
     }
 
@@ -21,7 +25,7 @@ class RiwayatGpsSalesController extends Controller
         $data = $request->validated();
         $data['recorded_at'] = $data['recorded_at'] ?? now();
         $gps = RiwayatGpsSales::create($data);
-        $gps->load('sales');
+        $gps->load(['sales.areaKerja']);
 
         return (new RiwayatGpsSalesResource($gps))
             ->additional(['message' => 'Log lokasi GPS berhasil dicatat'])
@@ -31,14 +35,16 @@ class RiwayatGpsSalesController extends Controller
 
     public function show(int $id): RiwayatGpsSalesResource
     {
-        return new RiwayatGpsSalesResource(RiwayatGpsSales::with('sales')->findOrFail($id));
+        return new RiwayatGpsSalesResource(
+            RiwayatGpsSales::with(['sales.areaKerja'])->findOrFail($id)
+        );
     }
 
     public function update(RiwayatGpsSalesRequest $request, int $id): RiwayatGpsSalesResource
     {
         $gps = RiwayatGpsSales::findOrFail($id);
         $gps->update($request->validated());
-        $gps->load('sales');
+        $gps->load(['sales.areaKerja']);
 
         return (new RiwayatGpsSalesResource($gps))
             ->additional(['message' => 'Log lokasi GPS berhasil diperbarui']);

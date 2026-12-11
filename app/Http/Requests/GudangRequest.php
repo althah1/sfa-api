@@ -14,11 +14,12 @@ class GudangRequest extends FormRequest
 
     public function rules(): array
     {
-        $id = $this->route('gudang');
+        $id = $this->route('gudang') ?? $this->route('id');
+        $req = $this->isMethod('PATCH') ? 'sometimes' : 'required';
 
         return [
-            'kode_gudang' => ['required', 'string', 'max:50', Rule::unique('gudang', 'kode_gudang')->ignore($id)],
-            'nama_gudang' => ['required', 'string', 'max:150'],
+            'kode_gudang' => [$req, 'string', 'max:50', Rule::unique('gudang', 'kode_gudang')->ignore($id)],
+            'nama_gudang' => [$req, 'string', 'max:150'],
             'alamat'      => ['nullable', 'string'],
             'is_utama'    => ['nullable', 'boolean'],
             'status'      => ['nullable', 'in:active,inactive'],

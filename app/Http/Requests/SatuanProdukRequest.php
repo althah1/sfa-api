@@ -14,16 +14,17 @@ class SatuanProdukRequest extends FormRequest
 
     public function rules(): array
     {
-        $id = $this->route('satuan_produk');
+        $id = $this->route('satuan_produk') ?? $this->route('id');
+        $req = $this->isMethod('PATCH') ? 'sometimes' : 'required';
 
         return [
             'kode_satuan' => [
-                'required',
+                $req,
                 'string',
                 'max:50',
                 Rule::unique('satuan_produk', 'kode_satuan')->ignore($id),
             ],
-            'nama_satuan' => ['required', 'string', 'max:100'],
+            'nama_satuan' => [$req, 'string', 'max:100'],
             'deskripsi'   => ['nullable', 'string'],
             'is_active'   => ['nullable', 'boolean'],
         ];

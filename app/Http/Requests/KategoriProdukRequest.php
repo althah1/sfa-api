@@ -14,16 +14,17 @@ class KategoriProdukRequest extends FormRequest
 
     public function rules(): array
     {
-        $id = $this->route('kategori_produk');
+        $id = $this->route('kategori_produk') ?? $this->route('id');
+        $req = $this->isMethod('PATCH') ? 'sometimes' : 'required';
 
         return [
             'kode_kategori' => [
-                'required',
+                $req,
                 'string',
                 'max:50',
                 Rule::unique('kategori_produk', 'kode_kategori')->ignore($id),
             ],
-            'nama_kategori' => ['required', 'string', 'max:150'],
+            'nama_kategori' => [$req, 'string', 'max:150'],
             'deskripsi'     => ['nullable', 'string'],
             'is_active'     => ['nullable', 'boolean'],
         ];
